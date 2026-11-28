@@ -7,6 +7,8 @@
   const ORANGE = '#BF5700', ORANGE_D = '#8f3f00', MAROON = '#500000', CREAM = '#f6f3ec';
   const SKINS = ['#f1c6a3', '#e0ac85', '#c98b5e', '#a86b45', '#7a4a2c', '#5a3520'];
   const NUMS = [52, 55, 62, 68, 71, 77, 90, 95, 99];
+  // ?autoplay lets the demo player play a real game (used to check the game on screen).
+  const AUTOPLAY = typeof location !== 'undefined' && /[?&]autoplay\b/.test(location.search || '');
   const GAIN = 0.9, AIM_MAX = 1.42, SHOT_V = 1000, PUSH_V = 640, PULL_V = 520;
   // Five kinds of sad Aggie. Each has its own badge colour so a match reads at a glance.
   const TYPES = [
@@ -1012,7 +1014,7 @@
     if (!p) { botT = 0.2; return; }
     if (p.sw && effects.holding <= 0) { const k = cur; cur = nxt; nxt = k; }
     botAim = p.a;
-    aim = p.a; fire(force); botT = mode === 'title' ? 0.65 : 0.05;
+    aim = p.a; fire(force); botT = mode === 'title' || AUTOPLAY ? 0.65 : 0.05;
   }
 
   // ---------- update ----------
@@ -1022,7 +1024,7 @@
     throwT = Math.max(0, throwT - dt); cooldown = Math.max(0, cooldown - dt); hintT = Math.max(0, hintT - dt);
     if (mode === 'play' || mode === 'title') {
       levelT += dt;
-      if (mode === 'title') botAct(dt, true);
+      if (mode === 'title' || (AUTOPLAY && !paused)) botAct(dt, true);
       updateChain(dt);
       updateShots(dt);
       updatePowers(dt);
@@ -1165,10 +1167,7 @@
     circ(g, x, y + (hubHeld ? 1 : 0), hub); fs(g, hg, '#fff', 2);
     g.font = '400 12px ' + NUM_FONT; g.lineWidth = 3; g.strokeStyle = 'rgba(80,30,0,.7)';
     g.strokeText('THROW', x, y + 1 + (hubHeld ? 1 : 0)); g.fillStyle = '#fff'; g.fillText('THROW', x, y + 1 + (hubHeld ? 1 : 0));
-    if (effects.reverse > 0) {
-      g.font = '400 13px ' + NUM_FONT; g.lineWidth = 4; g.strokeStyle = '#111';
-      g.strokeText('REVERSED', x, y - r - 22); g.fillStyle = '#ffd400'; g.fillText('REVERSED', x, y - r - 22);
-    }
+    if (effects.reverse > 0) { circ(g, x, y, r + 1); g.lineWidth = 3; g.setLineDash([8, 6]); g.lineDashOffset = t * 40; g.strokeStyle = '#ffd400'; g.stroke(); g.setLineDash([]); }
     // swap: shows the next Aggie
     const sb = swapB, lock = effects.holding > 0;
     circ(g, sb.x, sb.y, sb.r); fs(g, '#1b221c', lock ? '#ffd400' : 'rgba(255,255,255,.3)', 2);
@@ -1225,11 +1224,12 @@
     }
     ctx.globalAlpha = 1;
     // first-game coaching, and a nudge if you tap the field instead of the dial
-    if (mode === 'play' && !paused && (hintT > 0 || (level === 1 && thrown < 2 && levelT > 1.5))) {
-      const msg = hintT > 0 ? 'AIM WITH THE DIAL, NOT YOUR FINGER' : thrown ? 'TAP THE MIDDLE TO THROW' : 'TURN THE DIAL TO AIM';
-      ctx.globalAlpha = 0.65 + Math.sin(t * 5) * 0.3; ctx.font = '700 15px ' + NUM_FONT;
-      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.7)';
-      ctx.strokeText(msg, W / 2, fieldBottom - 116 + 30); ctx.fillStyle = '#fff'; ctx.fillText(msg, W / 2, fieldBottom - 116 + 30);
+    if (mode === 'play' && !paused && (hintT > 0 || (level === 1 && thrown < 2 && levelT > 3.6 && bannerT <= 0))) {
+      const msg = hintT > 0 ? 'AIM WITH THE DIAL, NOT YOUR FINGER' : thrown ? 'TAP THE MIDDLE TO THROW ↓' : 'TURN THE DIAL TO AIM ↓';
+      const hy = fieldBottom * 0.5;
+      ctx.font = '700 15px ' + NUM_FONT; const w = ctx.measureText(msg).width + 26;
+      ctx.globalAlpha = 0.88; rr(ctx, W / 2 - w / 2, hy - 16, w, 32, 16); fs(ctx, 'rgba(5,10,6,.82)', '#ffcf8a', 1.5);
+      ctx.globalAlpha = 0.75 + Math.sin(t * 5) * 0.25; ctx.fillStyle = '#fff'; ctx.fillText(msg, W / 2, hy + 1);
       ctx.globalAlpha = 1;
     }
     ctx.restore();

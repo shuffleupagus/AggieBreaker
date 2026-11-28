@@ -1,5 +1,5 @@
 /* Aggie Conga service worker: cache the game so it plays offline. */
-const CACHE = 'aggie-conga-v1';
+const CACHE = 'aggie-conga-v2';
 const CORE = ['./', 'index.html', 'game.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
