@@ -1,5 +1,5 @@
 /* Aggie Breaker service worker: cache the game so it plays offline. */
-const CACHE = 'aggie-breaker-v1';
+const CACHE = 'aggie-breaker-v2';
 const CORE = ['./', 'index.html', 'game.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
