@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Aggie Conga</title>
+<meta name="description" content="A conga line of sad Aggies dances toward the end zone. Turn the dial, throw them back in, match three.">
+<meta name="theme-color" content="#0b140d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aggie Conga">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rowdy Saturday-night rivalry game, loud but tidy.
+   IDEA: a stadium scoreboard over a floodlit field.
+   PICTURE: the live field itself, No. 16 at the bottom, the maroon pile up top.
+   COLOUR and TYPE: burnt orange, maroon, turf green on night black; Graduate block lettering + Barlow Condensed.
+   LAYOUT: scoreboard strip, full-height field, overlays as cards that stack on a phone. */
+:root{color-scheme:dark;--bg:#0b140d;--ink:#f6f3ec;--muted:#b9c4b6;--orange:#BF5700;--orange2:#e06a12;--maroon:#500000;--card:rgba(10,18,12,.92);--line:rgba(255,255,255,.14);
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);overscroll-behavior:none}
+body{position:fixed;inset:0;font:16px/1.4 "Barlow Condensed",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  display:flex;flex-direction:column;padding:0 var(--sr) var(--sb) var(--sl)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffcf8a;outline-offset:2px}
+#hud{display:flex;align-items:center;gap:10px;padding:calc(var(--st) + 6px) 10px 6px;background:linear-gradient(#050a06,#0d1a10);border-bottom:2px solid var(--orange);transition:opacity .3s}
+#hud.dim{opacity:.35}
+.stat{display:flex;flex-direction:column;line-height:1}
+.stat span{font-size:12px;color:var(--muted);font-weight:600}
+.stat b{font:400 20px/1.15 Graduate,Impact,sans-serif;color:#ffd9b0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat.s b{color:#fff;font-size:22px}
+#lives{display:flex;gap:3px;margin-left:auto}
+#lives i{width:17px;height:11px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#b06a36,#6b3515 70%);border:1px solid #2c1406;position:relative}
+#lives i::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:1.5px;background:#fff}
+#pauseBtn{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);display:grid;place-items:center}
+#pauseBtn::before{content:"";width:12px;height:14px;border-left:4px solid #fff;border-right:4px solid #fff}
+#stage{flex:1;position:relative;display:grid;place-items:center;touch-action:none;overflow:hidden;background:#0e2414}
+#game{display:block;touch-action:none}
+#chips{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--deck,184px) + 6px);display:flex;gap:6px;pointer-events:none}
+.chip{font:400 12px/1 Graduate,Impact,sans-serif;color:#fff;padding:5px 8px;border-radius:99px;border:1.5px solid rgba(255,255,255,.85);white-space:nowrap}
+#banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);text-align:center;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;width:min(90%,380px)}
+#banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#banner small{display:block;font-weight:700;font-size:17px;color:#ffd9b0;text-shadow:0 2px 6px #000}
+#banner strong{display:block;font:400 clamp(30px,9vw,42px)/1.05 Graduate,Impact,sans-serif;color:#fff;-webkit-text-stroke:2px var(--maroon);paint-order:stroke fill;text-shadow:0 4px 0 var(--orange),0 8px 18px rgba(0,0,0,.6)}
+#banner em{display:block;font:400 22px Graduate,Impact,sans-serif;font-style:normal;color:#ffcf8a;margin-bottom:6px}
+#banner.flag em{display:inline-block;color:#111;background:#ffd400;padding:3px 12px 1px;border-radius:6px;border:2px solid #111;font-size:18px;transform:rotate(-4deg)}
+#banner.flag strong{font-size:clamp(24px,7vw,32px)}
+.joke{font-style:italic;color:#ffd9b0}
+#banner p{margin:10px auto 0;max-width:330px;font-weight:700;font-size:18px;line-height:1.2;color:#fff;text-shadow:0 2px 6px #000,0 0 2px #000}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(var(--st) + 18px) calc(var(--sr) + 16px) calc(var(--sb) + 18px) calc(var(--sl) + 16px);z-index:5}
+.ov.show{display:flex}
+#title{justify-content:space-between;background:linear-gradient(rgba(5,10,6,.72),rgba(5,10,6,.08) 32%,rgba(5,10,6,.08) 45%,rgba(5,10,6,.85) 70%)}
+#pause,#over{justify-content:center;background:rgba(4,8,5,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.logo{text-align:center;margin-top:2vh}
+.logo svg{width:76px;height:52px;display:block;margin:0 auto 4px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.logo h1{margin:0;font:400 clamp(44px,14vw,68px)/.95 Graduate,Impact,sans-serif;color:var(--orange2);-webkit-text-stroke:3px #fff;paint-order:stroke fill;text-shadow:0 5px 0 var(--maroon),0 10px 24px rgba(0,0,0,.7);letter-spacing:.01em}
+.logo p{max-width:330px;margin:10px auto 0;font-weight:600;font-size:18px;color:#fff;text-shadow:0 2px 6px #000}
+.card{width:min(100%,400px);background:var(--card);border:1px solid var(--line);border-top:3px solid var(--orange);border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.card h2{margin:0 0 4px;font:400 32px/1.05 Graduate,Impact,sans-serif;color:#fff;text-align:center}
+.big{width:100%;min-height:56px;border:0;border-radius:14px;background:linear-gradient(var(--orange2),var(--orange));color:#fff;font:400 24px Graduate,Impact,sans-serif;box-shadow:0 5px 0 #7a3600,0 10px 20px rgba(0,0,0,.4);margin-top:12px}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #7a3600}
+.alt{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:700;font-size:19px;margin-top:10px}
+.how{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:7px;font-size:17px;color:var(--muted)}
+.how li{display:flex;gap:10px;align-items:center}
+.how b{color:#fff;font-weight:700}
+.how .k{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:rgba(191,87,0,.22);color:#ffcf8a;font:400 14px Graduate,Impact,sans-serif}
+.pw{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.pw span{font:400 11px/1 Graduate,Impact,sans-serif;color:#fff;padding:4px 6px;border-radius:99px}
+.row{display:flex;gap:8px;margin-top:12px}
+.row button{flex:1}
+.tg{min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:600;font-size:16px;color:var(--muted)}
+.tg b{color:#fff;margin-left:4px}
+.tg[aria-pressed=false] b{color:#ff9d9d}
+.meta{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;color:var(--muted);font-weight:600}
+#titleBest{color:#ffd9b0;font-family:Graduate,Impact,sans-serif;font-weight:400}
+.install{margin-top:10px;font-size:15px;color:var(--muted);text-align:center}
+.install[hidden]{display:none}
+.score{text-align:center;margin:10px 0 2px}
+.score span{display:block;font-size:15px;color:var(--muted);font-weight:600}
+.score b{font:400 clamp(40px,12vw,54px)/1 Graduate,Impact,sans-serif;color:#ffd9b0;font-variant-numeric:tabular-nums}
+#newBest{display:block;width:max-content;margin:6px auto 0;padding:4px 10px;border-radius:99px;background:var(--maroon);border:1px solid #fff;font:400 14px Graduate,Impact,sans-serif}
+#newBest[hidden]{display:none}
+.sub{text-align:center;color:var(--muted);font-weight:600;margin:4px 0 0}
+@media (max-height:700px){.how{display:none}.logo p{display:none}}
+@media (prefers-reduced-motion:reduce){#banner{transition:none}}
+</style>
+</head>
+<body>
+<header id="hud" class="dim">
+  <div class="stat s"><span>Score</span><b id="score">0</b></div>
+  <div class="stat"><span>Level</span><b id="level">1</b></div>
+  <div class="stat"><span>Best</span><b id="best">0</b></div>
+  <div id="lives" aria-label="3 lives left"></div>
+  <button id="pauseBtn" aria-label="Pause"></button>
+</header>
+<main id="stage">
+  <canvas id="game" aria-label="Aggie Conga playing field"></canvas>
+  <div id="chips"></div>
+  <div id="banner" aria-live="polite"></div>
+</main>
+
+<section id="title" class="ov show" aria-label="Title screen">
+  <div class="logo">
+    <svg viewBox="0 0 76 52" aria-hidden="true"><path d="M8 40Q38 4 68 40" stroke="rgba(255,255,255,.25)" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="12" cy="36" r="9" fill="#f4c430" stroke="#8a6500" stroke-width="2.5"/><circle cx="26" cy="22" r="9" fill="#38b864" stroke="#155c2c" stroke-width="2.5"/><circle cx="42" cy="17" r="9" fill="#3b82f6" stroke="#173f8a" stroke-width="2.5"/><circle cx="57" cy="24" r="9" fill="#e2463f" stroke="#76150f" stroke-width="2.5"/><circle cx="12" cy="31" r="3.6" fill="#500000"/><circle cx="26" cy="17" r="3.6" fill="#500000"/><circle cx="42" cy="12" r="3.6" fill="#500000"/><circle cx="57" cy="19" r="3.6" fill="#500000"/></svg>
+    <h1>Aggie<br>Conga</h1>
+    <p id="tagline">No. 16 vs. the maroon conga line</p>
+  </div>
+  <div class="card">
+    <button class="big" id="playBtn">Kick off</button>
+    <div class="meta"><span>Three lives. Eight levels, then overtime.</span><span id="titleBest"></span></div>
+    <ul class="how">
+      <li><span class="k">↻</span><span><b>Turn the dial</b> at the bottom with your thumb to aim</span></li>
+      <li><span class="k">●</span><span><b>Tap its middle</b> to throw. <b>Swap</b> trades for the next Aggie</span></li>
+      <li><span class="k">3</span><span><b>Match three</b> to break up the line before it reaches the end zone</span></li>
+      <li><span class="k">+</span><span><b>Pop tagged Aggies</b><span class="pw"><span style="background:#a2521a">RUN</span><span style="background:#2f3540">BLITZ</span><span style="background:#1d6fd8">HAIL MARY</span><span style="background:#0e8064">TIMEOUT</span><span style="background:#6d3fd6">PUNT</span></span></span></li>
+      <li><span class="k" style="background:#ffd400;color:#111">!</span><span><b>Refs throw bad flags.</b> Hit one to overturn the call</span></li>
+    </ul>
+    <div class="row">
+      <button class="tg" data-toggle="sound" aria-pressed="true">Sound <b>On</b></button>
+      <button class="tg" data-toggle="buzz" aria-pressed="true">Vibrate <b>On</b></button>
+    </div>
+    <p class="install" id="installHint" hidden></p>
+    <button class="alt" id="installBtn" hidden>Install on this phone</button>
+  </div>
+</section>
+
+<section id="pause" class="ov" aria-label="Paused">
+  <div class="card">
+    <h2>Timeout</h2>
+    <button class="big" id="resumeBtn">Resume</button>
+    <div class="row">
+      <button class="tg" data-toggle="sound" aria-pressed="true">Sound <b>On</b></button>
+      <button class="tg" data-toggle="buzz" aria-pressed="true">Vibrate <b>On</b></button>
+    </div>
+    <button class="alt" id="restartBtn">Restart</button>
+    <button class="alt" id="quitBtn">Quit to title</button>
+  </div>
+</section>
+
+<section id="over" class="ov" aria-label="Game over">
+  <div class="card">
+    <h2>Final whistle</h2>
+    <div class="score"><span>Score</span><b id="overScore">0</b><span id="newBest" hidden>New best</span></div>
+    <p class="sub">Best <b id="overBest">0</b></p>
+    <p class="sub" id="overLevel"></p>
+    <p class="sub joke" id="overJoke"></p>
+    <button class="big" id="againBtn">Run it back</button>
+    <button class="alt" id="titleBtn">Title screen</button>
+  </div>
+</section>
+
+<script src="game.js"></script>
+<script>
+{
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const hint = document.getElementById('installHint'), btn = document.getElementById('installBtn');
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!standalone && ios) { hint.textContent = 'Full screen: tap Share, then Add to Home Screen.'; hint.hidden = false; }
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; btn.hidden = false; });
+  btn.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; btn.hidden = true; });
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} });
+  }
+}
+</script>
+</body>
+</html>
