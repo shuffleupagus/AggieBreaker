@@ -31,7 +31,7 @@
   };
   const CHIPS = { holding: { label: 'HOLDING', color: '#c99a00' }, reverse: { label: 'REVERSED', color: '#c99a00' } };
   const LEVELS = [
-    { name: 'Midnight Yell', map: ['....Y....', '...Y1Y...', '..11111..', '.1112111.', '111111111', '222222222'] },
+    { name: 'Midnight Yell', map: ['S.YYYYY.S', 'CCCCCCCCC', 'Y1S1Y1S1Y', '1C1C3C1C1', 'SYSYSYSYS', '2YCSYSCY2'] },
     { name: 'Sheep Country', map: ['S.......S', '111111111', '1S12121S1', '111111111', '.1.S2S.1.', '222222222'] },
     { name: 'Goalposts', map: ['3Y.....Y3', '11.....11', '21.....12', '11.SSS.11', '113111311', '222222222'] },
     { name: 'Corps Formation', map: ['CCCCCCCCC', 'C.C.C.C.C', '111111111', 'CCCCCCCCC', '.2.2.2.2.', '222222222'] },
@@ -115,7 +115,8 @@
   const effects = { wide: 0, slow: 0, catch: 0, blaze: 0, holding: 0, reverse: 0 };
   let speedFactor = 1;
   let grid = [], balls = [], drops = [], parts = [], bodies = [], texts = [], fallen = [], rbs = [];
-  let ref = null, refT = 20, blitz = null;
+  let ref = null, refT = 20, blitz = null, kills = 0;
+  let callBag = ['reverse', 'pi', 'review', 'holding', 'toomany'].map(id => CALLS.find(c => c.id === id));
   const keys = { left: false, right: false };
 
   // ---------- audio (synth only) ----------
@@ -502,7 +503,7 @@
   function resetBalls() {
     balls = [newBall(true)];
     for (const k in effects) effects[k] = 0;
-    ref = null; refT = rand(14, 22); rbs = []; blitz = null; fallen = [];
+    ref = null; refT = level === 1 ? 4 : rand(10, 16); rbs = []; blitz = null; fallen = []; kills = 0;
     drops = [];
   }
 
@@ -536,7 +537,8 @@
     ui.banner.append(a, b);
     if (info.loop) { const c = document.createElement('small'); c.textContent = 'Overtime ' + info.loop + ': faster footballs'; ui.banner.append(c); }
     if (extra) { const c = document.createElement('em'); c.textContent = extra; ui.banner.prepend(c); }
-    ui.banner.classList.add('show'); bannerT = 2.2;
+    const j = document.createElement('p'); j.textContent = pick(JOKES); ui.banner.append(j);
+    ui.banner.classList.add('show'); bannerT = 3.4;
   }
   function setPaused(p) {
     if (mode !== 'play' && mode !== 'clear') return;
@@ -600,9 +602,14 @@
     for (let i = 0; i < 5; i++) parts.push({ x: x + rand(-6, 6), y: y + rand(-4, 4), vx: rand(-40, 40), vy: rand(-60, -10),
       life: 0.5, max: 0.5, color: 'rgba(120,170,80,', size: rand(3, 6), kind: 'd' });
   }
+  // Level 1 hands out the new plays early so every game shows them off.
+  const LEVEL1_DROPS = { 1: 'run', 4: 'blitz', 9: 'multi', 15: 'run', 21: 'blaze', 28: 'blitz' };
   function spawnDrop(b) {
-    if (mode !== 'play' || drops.length >= 3) return;
-    let chance = TYPES[b.type].drop;
+    if (mode !== 'play') return;
+    kills++;
+    if (level === 1 && LEVEL1_DROPS[kills]) { drops.push({ x: b.x + CELL_W / 2, y: b.y + ROW_H / 2, type: LEVEL1_DROPS[kills], vy: 115, t: 0, home: true }); return; }
+    if (drops.length >= 3) return;
+    let chance = TYPES[b.type].drop * (level === 1 ? 1.4 : 1);
     if (Math.random() > chance) return;
     let total = 0; for (const k in POWERS) total += (k === 'life' && lives >= 5) ? 0 : POWERS[k].weight;
     let r = Math.random() * total, type = 'wide';
@@ -706,7 +713,8 @@
   }
   function spawnRef() {
     const fromLeft = Math.random() < 0.5;
-    let call = pick(CALLS);
+    if (!callBag.length) callBag = CALLS.slice().sort(() => Math.random() - 0.5);
+    let call = callBag.pop();
     if (call.id === 'review' && !fallen.some(k => !k.alive && k.type !== 4)) call = CALLS[0];
     if (call.id === 'toomany' && !emptyCells().length) call = CALLS[3];
     ref = { x: fromLeft ? -24 : W + 24, y: refY(), tx: rand(90, W - 90), dir: fromLeft ? 1 : -1, state: 'in', t: 0, call, applied: false, rot: 0 };
@@ -795,7 +803,7 @@
       if (ref.t > 1.3) { ref.state = 'out'; ref.t = 0; ref.rot = 0; ref.dir = ref.x < W / 2 ? -1 : 1; }
     } else {
       ref.x += ref.dir * 260 * dt;
-      if (ref.x < -40 || ref.x > W + 40) { ref = null; refT = rand(16, 28); }
+      if (ref.x < -40 || ref.x > W + 40) { ref = null; refT = level === 1 ? rand(7, 10) : rand(13, 22); }
     }
   }
   function drawRef(g) {
@@ -1000,6 +1008,7 @@
     // drops
     for (const d of drops) {
       d.y += d.vy * dt; d.t += dt;
+      if (d.home) d.x += (player.x - d.x) * Math.min(1, dt * 1.6);
       if (d.y + 10 > player.y - 10 && d.y - 10 < player.y + 12 && Math.abs(d.x - player.x) < player.w / 2 + 24) { d.got = true; applyPower(d.type); }
     }
     drops = drops.filter(d => !d.got && d.y < H + 20);
