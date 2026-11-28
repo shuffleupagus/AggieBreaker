@@ -932,6 +932,8 @@
     if (effects.timeout > 0) m *= 0.25;
     const front = chain.length ? chain[chain.length - 1].s : 0;
     if (!intro && front > L - 7 * D) m *= 0.6;
+    // when the line has been knocked way back, hustle the next Aggies out instead of a slow trickle
+    if (!intro && spawnLeft > 0 && front < L * 0.2 && effects.timeout <= 0) m = Math.max(m, 4);
     return m;
   }
   function updateChain(dt) {
